@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus Magazine · English Classroom Style Demo</title>
+  <style>
+    /* === CAMPUS MAGAZINE DESIGN TOKENS === */
+    :root {
+      --paper: #f3eee3;
+      --paper-2: #fffdf8;
+      --ink: #10233f;
+      --red: #e54b42;
+      --yellow: #f3d45a;
+      --sky: #9cc9e5;
+      --green: #708d76;
+      --line: rgba(16, 35, 63, 0.22);
+      --muted: #68717f;
+      --stage-bg: #111827;
+      --display: "Arial Narrow", "Avenir Next Condensed", Impact, sans-serif;
+      --body: "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --serif: Georgia, "Songti SC", serif;
+      --hand: "Bradley Hand", "Kaiti SC", cursive;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body { background: var(--stage-bg); color: var(--ink); font-family: var(--body); }
+
+    /* === FIXED CLASSROOM STAGE === */
+    .viewport { position: fixed; inset: 0; overflow: hidden; background: #111827; }
+    .stage {
+      position: absolute;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 0 0;
+      overflow: hidden;
+      box-shadow: 0 24px 90px rgba(0, 0, 0, 0.45);
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      padding: 78px 96px 66px;
+      overflow: hidden;
+      background: var(--paper);
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 280ms ease;
+    }
+    .slide.active { visibility: visible; opacity: 1; pointer-events: auto; }
+    .slide.dark { background: var(--ink); color: var(--paper-2); }
+
+    /* === SHARED MAGAZINE CHROME === */
+    .issue-bar {
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 4px solid currentColor;
+      border-bottom: 1px solid currentColor;
+      font-family: var(--display);
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .issue-bar .red { color: var(--red); }
+    .dark .issue-bar { border-color: rgba(255,255,255,.7); }
+    .page-no {
+      position: absolute;
+      right: 92px;
+      bottom: 46px;
+      font-family: var(--display);
+      font-size: 23px;
+      font-weight: 900;
+      letter-spacing: .12em;
+    }
+    .section-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 42px;
+      color: var(--red);
+      font-family: var(--display);
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    .section-kicker::before { content: ""; width: 42px; height: 9px; background: currentColor; }
+    h1, h2, h3, p { margin: 0; }
+    h2 {
+      margin-top: 18px;
+      font-family: var(--display);
+      font-size: 96px;
+      line-height: .94;
+      letter-spacing: -.035em;
+      text-transform: uppercase;
+    }
+    .marker { position: relative; display: inline-block; z-index: 0; }
+    .marker::after {
+      content: "";
+      position: absolute;
+      left: -6px;
+      right: -8px;
+      bottom: .05em;
+      height: .25em;
+      background: var(--yellow);
+      transform: rotate(-1.2deg);
+      z-index: -1;
+      opacity: .9;
+    }
+    .scribble { color: var(--red); font-family: var(--hand); font-size: 25px; font-weight: 700; transform: rotate(-3deg); }
+    .reveal { opacity: 0; transform: translateY(20px); transition: .55s cubic-bezier(.16,1,.3,1); }
+    .active .reveal { opacity: 1; transform: translateY(0); }
+    .active .reveal:nth-child(2) { transition-delay: .08s; }
+    .active .reveal:nth-child(3) { transition-delay: .16s; }
+    .active .reveal:nth-child(4) { transition-delay: .24s; }
+
+    /* === COVER === */
+    .cover { padding: 0; background: var(--paper-2); }
+    .cover-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .cover-wash { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(243,238,227,.98) 0%, rgba(243,238,227,.94) 31%, rgba(243,238,227,.24) 57%, rgba(16,35,63,.08) 100%); }
+    .cover-left { position: absolute; left: 96px; top: 70px; width: 850px; height: 940px; }
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 6px solid var(--ink);
+      font-family: var(--display);
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: .08em;
+    }
+    .masthead span:last-child { color: var(--red); font-size: 20px; letter-spacing: .14em; }
+    .cover h1 {
+      margin-top: 120px;
+      font-family: var(--display);
+      font-size: 176px;
+      line-height: .78;
+      letter-spacing: -.055em;
+      text-transform: uppercase;
+    }
+    .cover h1 em { color: var(--red); font-style: normal; }
+    .cover-sub {
+      width: 610px;
+      margin-top: 48px;
+      padding-top: 22px;
+      border-top: 2px solid var(--ink);
+      font-family: var(--serif);
+      font-size: 30px;
+      line-height: 1.45;
+    }
+    .cover-meta { position: absolute; left: 0; bottom: 28px; display: flex; gap: 36px; font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
+    .cover-stamp { position: absolute; left: 760px; top: 600px; width: 170px; height: 170px; border: 8px solid var(--red); border-radius: 50%; display: grid; place-items: center; color: var(--red); font-family: var(--display); font-size: 22px; font-weight: 900; letter-spacing: .08em; text-align: center; transform: rotate(9deg); }
+
+    /* === CONTENTS / GOALS === */
+    .contents-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 90px; margin-top: 62px; }
+    .contents-list { border-top: 5px solid var(--ink); }
+    .contents-row { display: grid; grid-template-columns: 100px 1fr 130px; align-items: center; min-height: 126px; border-bottom: 1px solid var(--line); }
+    .contents-row .num { color: var(--red); font-family: var(--display); font-size: 52px; font-weight: 900; }
+    .contents-row strong { font-family: var(--display); font-size: 41px; letter-spacing: -.02em; text-transform: uppercase; }
+    .contents-row small { color: var(--muted); font-size: 18px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; text-align: right; }
+    .editor-note { position: relative; min-height: 560px; padding: 56px; background: var(--yellow); transform: rotate(1.2deg); box-shadow: 18px 18px 0 var(--ink); }
+    .editor-note::before { content: "EDITOR'S NOTE"; display: block; font-family: var(--display); font-size: 20px; font-weight: 900; letter-spacing: .18em; border-bottom: 3px solid var(--ink); padding-bottom: 15px; }
+    .editor-note blockquote { margin: 74px 0 0; font-family: var(--serif); font-size: 45px; line-height: 1.25; font-weight: 700; }
+    .editor-note p { margin-top: 45px; font-size: 24px; line-height: 1.5; }
+
+    /* === VOCABULARY === */
+    .word-layout { display: grid; grid-template-columns: .9fr 1.45fr; gap: 70px; margin-top: 52px; }
+    .word-hero { padding: 55px 52px; background: var(--red); color: var(--paper-2); min-height: 650px; position: relative; }
+    .word-hero .index { font-family: var(--display); font-size: 24px; letter-spacing: .16em; }
+    .word-hero .word { margin-top: 130px; font-family: var(--display); font-size: 104px; font-weight: 900; line-height: .9; }
+    .word-hero .phonetic { margin-top: 22px; font-family: var(--serif); font-size: 34px; }
+    .word-hero .shape { position: absolute; right: 36px; bottom: 30px; width: 210px; height: 210px; border: 26px solid rgba(255,255,255,.22); border-radius: 50%; }
+    .word-copy { padding: 28px 0; }
+    .definition { font-family: var(--serif); font-size: 45px; line-height: 1.35; }
+    .example { margin-top: 56px; padding: 34px 36px; border-left: 12px solid var(--yellow); background: var(--paper-2); font-size: 34px; line-height: 1.5; }
+    .word-family { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 52px; }
+    .mini-word { padding: 24px; border-top: 5px solid var(--ink); font-size: 24px; }
+    .mini-word strong { display: block; margin-bottom: 12px; font-family: var(--display); font-size: 30px; text-transform: uppercase; }
+
+    /* === READING FEATURE === */
+    .feature-layout { display: grid; grid-template-columns: 1.1fr .9fr; gap: 68px; margin-top: 46px; }
+    .feature-title { font-family: var(--display); font-size: 104px; line-height: .87; text-transform: uppercase; letter-spacing: -.045em; }
+    .standfirst { margin-top: 34px; font-family: var(--serif); font-size: 34px; line-height: 1.4; font-weight: 700; }
+    .article-columns { columns: 2; column-gap: 42px; margin-top: 42px; font-family: var(--serif); font-size: 25px; line-height: 1.55; }
+    .article-columns p + p { margin-top: 22px; }
+    .article-columns p:first-child::first-letter { float: left; margin: 1px 10px 0 0; color: var(--red); font-family: var(--display); font-size: 82px; line-height: .76; font-weight: 900; }
+    .quote-panel { display: flex; flex-direction: column; min-height: 710px; background: var(--sky); padding: 46px; }
+    .quote-panel .photo-crop { height: 300px; overflow: hidden; background: var(--ink); position: relative; }
+    .photo-crop img { width: 100%; height: 100%; object-fit: cover; object-position: 70% 54%; filter: saturate(.75) contrast(1.05); }
+    .photo-crop::after { content: "CAMPUS MEDIA TEAM / 2026"; position: absolute; left: 18px; bottom: 14px; padding: 8px 10px; background: var(--paper-2); font-family: var(--display); font-size: 14px; font-weight: 900; letter-spacing: .12em; }
+    .pullquote { margin-top: 46px; font-family: var(--display); font-size: 55px; line-height: 1.06; text-transform: uppercase; }
+    .quote-credit { margin-top: auto; padding-top: 24px; border-top: 2px solid var(--ink); font-size: 20px; font-weight: 800; }
+
+    /* === LANGUAGE SPOTLIGHT === */
+    .sentence-board { margin-top: 82px; padding: 60px 60px 52px; background: var(--paper-2); border: 3px solid var(--ink); box-shadow: 18px 18px 0 var(--yellow); }
+    .sentence { font-family: var(--serif); font-size: 55px; line-height: 1.35; }
+    .sentence .target { color: var(--red); font-weight: 800; text-decoration: underline; text-decoration-thickness: 6px; text-underline-offset: 9px; }
+    .grammar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 58px; }
+    .grammar-card { padding: 32px; border-top: 7px solid var(--ink); background: rgba(255,255,255,.35); min-height: 210px; }
+    .grammar-card .label { color: var(--red); font-family: var(--display); font-size: 19px; font-weight: 900; letter-spacing: .15em; text-transform: uppercase; }
+    .grammar-card strong { display: block; margin-top: 20px; font-size: 31px; }
+    .grammar-card p { margin-top: 12px; color: var(--muted); font-size: 22px; line-height: 1.45; }
+
+    /* === DISCUSSION === */
+    .discussion-head { display: grid; grid-template-columns: 1.25fr .75fr; align-items: end; gap: 80px; margin-top: 46px; }
+    .discussion-question { font-family: var(--display); font-size: 104px; line-height: .92; letter-spacing: -.04em; text-transform: uppercase; }
+    .discussion-tip { padding: 30px; border: 3px solid var(--paper-2); color: var(--yellow); font-family: var(--hand); font-size: 32px; line-height: 1.3; transform: rotate(1deg); }
+    .opinion-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 68px; }
+    .opinion { min-height: 280px; padding: 38px; color: var(--ink); }
+    .opinion:nth-child(1) { background: var(--yellow); }
+    .opinion:nth-child(2) { background: var(--sky); }
+    .opinion:nth-child(3) { background: var(--paper-2); }
+    .opinion strong { font-family: var(--display); font-size: 40px; text-transform: uppercase; }
+    .opinion p { margin-top: 28px; font-family: var(--serif); font-size: 25px; line-height: 1.45; }
+
+    /* === EDITORIAL MISSION === */
+    .mission-wrap { display: grid; grid-template-columns: 450px 1fr; gap: 80px; margin-top: 58px; }
+    .mission-badge { height: 520px; display: grid; place-items: center; background: var(--red); color: white; transform: rotate(-1.5deg); }
+    .mission-badge div { width: 310px; height: 310px; border: 10px solid white; border-radius: 50%; display: grid; place-items: center; text-align: center; font-family: var(--display); font-size: 42px; font-weight: 900; letter-spacing: .04em; }
+    .mission-list { counter-reset: mission; border-top: 5px solid var(--ink); }
+    .mission-step { counter-increment: mission; display: grid; grid-template-columns: 95px 1fr 120px; align-items: center; min-height: 120px; border-bottom: 1px solid var(--line); }
+    .mission-step::before { content: "0" counter(mission); color: var(--red); font-family: var(--display); font-size: 45px; font-weight: 900; }
+    .mission-step strong { font-family: var(--display); font-size: 36px; text-transform: uppercase; }
+    .mission-step span { color: var(--muted); font-size: 17px; font-weight: 800; letter-spacing: .1em; text-align: right; text-transform: uppercase; }
+
+    /* === WRITING WORKSHOP === */
+    .writing-layout { display: grid; grid-template-columns: 1.2fr .8fr; gap: 60px; margin-top: 34px; }
+    .writing-sheet { min-height: 625px; padding: 40px 52px; background: var(--paper-2); box-shadow: 14px 14px 0 rgba(16,35,63,.14); }
+    .field { margin-bottom: 27px; }
+    .field label { display: block; color: var(--red); font-family: var(--display); font-size: 18px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; }
+    .field .line { margin-top: 15px; padding-bottom: 18px; border-bottom: 2px solid var(--ink); font-family: var(--serif); font-size: 32px; }
+    .field .blank { height: 90px; margin-top: 15px; background: repeating-linear-gradient(to bottom, transparent 0 39px, rgba(16,35,63,.22) 39px 41px); }
+    .toolbox { padding: 38px 42px; background: var(--yellow); min-height: 540px; }
+    .toolbox h3 { font-family: var(--display); font-size: 42px; text-transform: uppercase; }
+    .phrase { padding: 22px 0; border-bottom: 2px solid rgba(16,35,63,.25); font-family: var(--serif); font-size: 25px; }
+    .teacher-mark { margin-top: 36px; color: var(--red); font-family: var(--hand); font-size: 29px; transform: rotate(-2deg); }
+
+    /* === CLOSING === */
+    .closing { background: var(--red); color: var(--paper-2); }
+    .closing .issue-bar { border-color: var(--paper-2); }
+    .closing-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: 95px; margin-top: 62px; }
+    .closing h2 { font-size: 122px; }
+    .exit-list { margin-top: 42px; border-top: 4px solid var(--paper-2); }
+    .exit-item { display: grid; grid-template-columns: 90px 1fr; align-items: center; min-height: 98px; border-bottom: 1px solid rgba(255,255,255,.45); }
+    .exit-item span { font-family: var(--display); font-size: 43px; font-weight: 900; }
+    .exit-item p { font-family: var(--serif); font-size: 27px; }
+    .next-issue { position: relative; padding: 50px 58px; background: var(--paper-2); color: var(--ink); min-height: 540px; box-shadow: 22px 22px 0 var(--ink); transform: rotate(1deg); }
+    .next-issue::before { content: "NEXT ISSUE"; color: var(--red); font-family: var(--display); font-size: 24px; font-weight: 900; letter-spacing: .18em; }
+    .next-issue h3 { margin-top: 48px; font-family: var(--display); font-size: 66px; line-height: 1; text-transform: uppercase; }
+    .next-issue p { margin-top: 28px; font-family: var(--serif); font-size: 29px; line-height: 1.45; }
+    .next-issue .deadline { position: absolute; left: 58px; bottom: 50px; padding-top: 18px; border-top: 3px solid var(--ink); font-size: 20px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+
+    /* === CONTROLS === */
+    .controls { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 100; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: rgba(10,18,32,.82); backdrop-filter: blur(12px); color: white; opacity: .25; transition: opacity .2s; }
+    .controls:hover { opacity: 1; }
+    .controls button { width: 42px; height: 34px; border: 0; border-radius: 999px; background: white; color: var(--ink); font-size: 18px; font-weight: 900; cursor: pointer; }
+    .controls span { min-width: 80px; text-align: center; font-size: 14px; font-weight: 800; letter-spacing: .08em; }
+    .progress { position: fixed; left: 0; bottom: 0; height: 5px; background: var(--red); z-index: 200; transition: width .3s ease; }
+
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <main class="stage" id="stage">
+
+      <!-- 01 COVER -->
+      <section class="slide cover active">
+        <img class="cover-photo" src="hero-campus.png" alt="Students collaborating in a school library" />
+        <div class="cover-wash"></div>
+        <div class="cover-left">
+          <div class="masthead"><span>CAMPUS VOICES</span><span>ENGLISH · ISSUE 01</span></div>
+          <h1 class="reveal">FINDING<br /><em>YOUR</em><br />VOICE</h1>
+          <p class="cover-sub reveal">How one small idea can become a story worth sharing.</p>
+          <div class="cover-meta"><span>Grade 8</span><span>Unit 3</span><span>45 min</span></div>
+        </div>
+        <div class="cover-stamp">READ<br />SPEAK<br />WRITE</div>
+      </section>
+
+      <!-- 02 TODAY'S ISSUE -->
+      <section class="slide">
+        <div class="issue-bar"><span>CAMPUS VOICES / TODAY'S ISSUE</span><span class="red">ENGLISH · GRADE 8</span></div>
+        <div class="section-kicker">Lesson map</div>
+        <h2>WHAT'S INSIDE?</h2>
+        <div class="contents-grid">
+          <div class="contents-list reveal">
+            <div class="contents-row"><span class="num">01</span><strong>Words in context</strong><small>Vocabulary</small></div>
+            <div class="contents-row"><span class="num">02</span><strong>Read the story</strong><small>Feature</small></div>
+            <div class="contents-row"><span class="num">03</span><strong>Speak your mind</strong><small>Discussion</small></div>
+            <div class="contents-row"><span class="num">04</span><strong>Write your voice</strong><small>Workshop</small></div>
+          </div>
+          <aside class="editor-note reveal">
+            <blockquote>By the end of class, you can turn an experience into a clear, confident story.</blockquote>
+            <p>Keep an eye on how the writer introduces a moment, adds detail and ends with meaning.</p>
+          </aside>
+        </div>
+        <span class="page-no">02 / 09</span>
+      </section>
+
+      <!-- 03 VOCABULARY -->
+      <section class="slide">
+        <div class="issue-bar"><span>CAMPUS VOICES / WORD FILE</span><span class="red">VOCABULARY IN CONTEXT</span></div>
+        <div class="section-kicker">Word file · 01</div>
+        <h2>ONE WORD, <span class="marker">REAL CONFIDENCE</span></h2>
+        <div class="word-layout">
+          <article class="word-hero reveal">
+            <div class="index">THE WORD OF THE DAY</div>
+            <div class="word">CONFIDENT</div>
+            <div class="phonetic">/ˈkɒnfɪdənt/ · adjective</div>
+            <div class="shape"></div>
+          </article>
+          <div class="word-copy reveal">
+            <p class="definition">Feeling sure about your ability to do something well.</p>
+            <div class="example">“At first, Leo spoke quietly. By the end of the interview, he sounded <strong>confident</strong>.”</div>
+            <div class="word-family">
+              <div class="mini-word"><strong>Confidence</strong>noun · 信心</div>
+              <div class="mini-word"><strong>Confidently</strong>adverb · 自信地</div>
+              <div class="mini-word"><strong>Self-confident</strong>adjective · 自信的</div>
+            </div>
+            <div class="scribble" style="margin: 34px 0 0 560px;">Use it in your own sentence ↗</div>
+          </div>
+        </div>
+        <span class="page-no">03 / 09</span>
+      </section>
+
+      <!-- 04 READING FEATURE -->
+      <section class="slide">
+        <div class="issue-bar"><span>CAMPUS VOICES / FEATURE STORY</span><span class="red">READING</span></div>
+        <div class="feature-layout">
+          <article>
+            <div class="section-kicker">Student story</div>
+            <h3 class="feature-title reveal">THE DAY I<br />SPOKE UP</h3>
+            <p class="standfirst reveal">Leo used to avoid speaking English. Then the school radio gave him one unexpected chance.</p>
+            <div class="article-columns reveal">
+              <p>When our English teacher asked for volunteers, I looked down at my desk. Speaking in front of others had always made me nervous. I knew the words, but they seemed to disappear when everyone looked at me.</p>
+              <p>One Friday, a friend invited me to help with the school radio. My first job was only to read a short announcement. I practised it six times before the red light came on.</p>
+              <p>My voice shook at first. Then I saw my friend smiling through the studio window. I slowed down, finished the sentence and kept going.</p>
+              <p>That one minute did not make me fearless. It showed me that confidence can begin before fear is gone.</p>
+            </div>
+          </article>
+          <aside class="quote-panel reveal">
+            <div class="photo-crop"><img src="hero-campus.png" alt="Students discussing a school magazine" /></div>
+            <blockquote class="pullquote">“Confidence can begin before fear is gone.”</blockquote>
+            <div class="quote-credit">LEO CHEN · GRADE 8 · SCHOOL RADIO CLUB</div>
+          </aside>
+        </div>
+        <span class="page-no">04 / 09</span>
+      </section>
+
+      <!-- 05 LANGUAGE SPOTLIGHT -->
+      <section class="slide">
+        <div class="issue-bar"><span>CAMPUS VOICES / LANGUAGE SPOTLIGHT</span><span class="red">FORM + MEANING</span></div>
+        <div class="section-kicker">Notice the change</div>
+        <h2>THEN &amp; <span class="marker">NOW</span></h2>
+        <div class="sentence-board reveal">
+          <p class="sentence">I <span class="target">used to avoid</span> speaking English, but now I <span class="target">volunteer to speak</span> in class.</p>
+        </div>
+        <div class="grammar-grid">
+          <article class="grammar-card reveal"><div class="label">Past habit</div><strong>used to + verb</strong><p>Something was true before, but is different now.</p></article>
+          <article class="grammar-card reveal"><div class="label">Contrast</div><strong>but now</strong><p>Signals the change from the past to the present.</p></article>
+          <article class="grammar-card reveal"><div class="label">Your turn</div><strong>I used to…, but now…</strong><p>Complete the sentence with a real change in your life.</p></article>
+        </div>
+        <div class="scribble" style="position:absolute;right:170px;bottom:85px;">Meaning first. Grammar second. ✓</div>
+        <span class="page-no">05 / 09</span>
+      </section>
+
+      <!-- 06 DISCUSSION -->
+      <section class="slide dark">
+        <div class="issue-bar"><span>CAMPUS VOICES / YOUR TURN</span><span style="color:var(--yellow)">SPEAKING</span></div>
+        <div class="discussion-head">
+          <div>
+            <div class="section-kicker" style="color:var(--yellow)">Speak your mind</div>
+            <h3 class="discussion-question">WHAT HELPS<br />TEENAGERS<br /><span style="color:var(--red)">FIND THEIR VOICE?</span></h3>
+          </div>
+          <aside class="discussion-tip">Don't chase the “perfect” answer. Give one clear reason and one real example.</aside>
+        </div>
+        <div class="opinion-grid">
+          <article class="opinion reveal"><strong>START HERE</strong><p>In my opinion, teenagers become more confident when…</p></article>
+          <article class="opinion reveal"><strong>BUILD ON IT</strong><p>I agree with ___ because… / I see it differently because…</p></article>
+          <article class="opinion reveal"><strong>ADD EVIDENCE</strong><p>For example… / A moment from my own experience is…</p></article>
+        </div>
+        <span class="page-no">06 / 09</span>
+      </section>
+
+      <!-- 07 EDITORIAL MISSION -->
+      <section class="slide">
+        <div class="issue-bar"><span>CAMPUS VOICES / EDITORIAL MISSION</span><span class="red">PAIR WORK · 8 MIN</span></div>
+        <div class="section-kicker">Make the next story</div>
+        <h2>INTERVIEW. LISTEN. <span class="marker">CREATE.</span></h2>
+        <div class="mission-wrap">
+          <div class="mission-badge reveal"><div>YOUR<br />STORY<br />MATTERS</div></div>
+          <div class="mission-list reveal">
+            <div class="mission-step"><strong>Choose a real moment</strong><span>1 minute</span></div>
+            <div class="mission-step"><strong>Interview your partner</strong><span>3 minutes</span></div>
+            <div class="mission-step"><strong>Find one strong quote</strong><span>2 minutes</span></div>
+            <div class="mission-step"><strong>Write a headline</strong><span>2 minutes</span></div>
+          </div>
+        </div>
+        <span class="page-no">07 / 09</span>
+      </section>
+
+      <!-- 08 WRITING WORKSHOP -->
+      <section class="slide">
+        <div class="issue-bar"><span>CAMPUS VOICES / WRITING WORKSHOP</span><span class="red">FROM IDEA TO STORY</span></div>
+        <div class="section-kicker">Write your voice</div>
+        <h2>BUILD A <span class="marker">60-WORD STORY</span></h2>
+        <div class="writing-layout">
+          <article class="writing-sheet reveal">
+            <div class="field"><label>Headline</label><div class="line">The Moment I Finally Spoke Up</div></div>
+            <div class="field"><label>Lead sentence</label><div class="line">Begin with the most interesting moment—not the background.</div></div>
+            <div class="field"><label>Key details</label><div class="blank"></div></div>
+            <div class="field"><label>Ending</label><div class="line">What did the experience teach you?</div></div>
+          </article>
+          <aside class="toolbox reveal">
+            <h3>Writer's toolbox</h3>
+            <div class="phrase">At first, I thought…</div>
+            <div class="phrase">The turning point came when…</div>
+            <div class="phrase">To my surprise…</div>
+            <div class="phrase">Looking back, I now realise…</div>
+            <div class="teacher-mark">Circle one vivid detail. Underline one strong verb. ↙</div>
+          </aside>
+        </div>
+        <span class="page-no">08 / 09</span>
+      </section>
+
+      <!-- 09 CLOSING -->
+      <section class="slide closing">
+        <div class="issue-bar"><span>CAMPUS VOICES / BEFORE YOU LEAVE</span><span>EXIT TICKET</span></div>
+        <div class="closing-grid">
+          <div>
+            <div class="section-kicker" style="color:var(--yellow)">One minute reflection</div>
+            <h2>WHAT WILL<br />YOU TAKE<br />WITH YOU?</h2>
+            <div class="exit-list">
+              <div class="exit-item"><span>01</span><p>One new word I can use</p></div>
+              <div class="exit-item"><span>02</span><p>One sentence worth remembering</p></div>
+              <div class="exit-item"><span>03</span><p>One idea I want to share</p></div>
+            </div>
+          </div>
+          <aside class="next-issue reveal">
+            <h3>YOUR CAMPUS,<br />YOUR STORY</h3>
+            <p>Write a 100-word feature about an unforgettable moment at school. Add a headline and one quote from a classmate.</p>
+            <div class="deadline">Due Friday · Submit to the class editorial board</div>
+          </aside>
+        </div>
+        <span class="page-no">09 / 09</span>
+      </section>
+    </main>
+  </div>
+
+  <div class="controls" aria-label="Slide controls">
+    <button id="prev" aria-label="Previous slide">←</button>
+    <span id="counter">01 / 09</span>
+    <button id="next" aria-label="Next slide">→</button>
+  </div>
+  <div class="progress" id="progress"></div>
+
+  <script>
+    /* === PRESENTATION CONTROLLER === */
+    const stage = document.getElementById('stage');
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const progress = document.getElementById('progress');
+    let current = 0;
+
+    function fitStage() {
+      const scale = Math.min(innerWidth / 1920, innerHeight / 1080);
+      const x = (innerWidth - 1920 * scale) / 2;
+      const y = (innerHeight - 1080 * scale) / 2;
+      stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    }
+
+    function showSlide(index) {
+      current = Math.max(0, Math.min(index, slides.length - 1));
+      slides.forEach((slide, i) => slide.classList.toggle('active', i === current));
+      counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+      progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+    }
+
+    document.getElementById('prev').addEventListener('click', () => showSlide(current - 1));
+    document.getElementById('next').addEventListener('click', () => showSlide(current + 1));
+    document.addEventListener('keydown', (event) => {
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); showSlide(current + 1); }
+      if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(event.key)) { event.preventDefault(); showSlide(current - 1); }
+      if (event.key === 'Home') showSlide(0);
+      if (event.key === 'End') showSlide(slides.length - 1);
+    });
+
+    let touchStart = null;
+    document.addEventListener('touchstart', e => { touchStart = e.changedTouches[0].clientX; }, { passive: true });
+    document.addEventListener('touchend', e => {
+      if (touchStart === null) return;
+      const delta = e.changedTouches[0].clientX - touchStart;
+      if (Math.abs(delta) > 60) showSlide(current + (delta < 0 ? 1 : -1));
+      touchStart = null;
+    }, { passive: true });
+
+    addEventListener('resize', fitStage);
+    fitStage();
+    showSlide(0);
+  </script>
+</body>
+</html>

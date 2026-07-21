@@ -1,0 +1,4 @@
+interface:
+  display_name: "英语课堂幻灯片"
+  short_description: "把初高中英语内容转成课堂可读、结构保真、可交互的 HTML 课件"
+  default_prompt: "使用 $make-english-classroom-slides 把这份英语课堂内容翻新为结构清楚、字号够大且可交互的 HTML 幻灯片。"
